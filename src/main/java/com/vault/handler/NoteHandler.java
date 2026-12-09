@@ -26,42 +26,65 @@ public class NoteHandler implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         //b1
-        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())){
+//
+
+        if ("POST".equalsIgnoreCase(exchange.getRequestMethod())){
+            //theo chuan http, header dinh dang: Authorization: Bearer <jwt> ....
+            String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
+
+            if (authHeader ==null || !authHeader.startsWith("Bearer ")){
+                sendJson(exchange,401,Map.of("error","Ko co token / sai dinh dang Bearer"));
+                return;
+            }
+
+            String token = authHeader.substring(7); //cat bo chu "Bearer"
+            int currentUserId;
+            try{
+                DecodedJWT jwt = JwtUtil.verifyToken(token);
+                currentUserId = Integer.parseInt(jwt.getSubject());
+            }
+            catch(JWTVerificationException e){
+                sendJson(exchange, 401, Map.of("Unauthorized","token het han hoac gia mao"));
+                return;
+            }
+
+            //b2
+            InputStreamReader reader = new InputStreamReader(exchange.getRequestBody(),StandardCharsets.UTF_8);
+            Note noteReq = gson.fromJson(reader,Note.class);
+
+            //b3
+            Note note = vaultService.addNote(currentUserId,noteReq.content);
+
+            //b4
+            if (note !=null){
+                sendJson(exchange,201, note);
+            }
+        }
+        else if ("GET".equalsIgnoreCase(exchange.getRequestMethod())){
+            //endpoint URL se co dang: http://localhost:8080/notes?id=101
+
+            String query = exchange.getRequestURI().getQuery(); //tra ve "id=101";
+            if (query == null || !query.startsWith("id=")) {
+                sendJson(exchange, 400, Map.of("error", "Thieu tham so ?id=... roi nha!"));
+                return;
+            }
+            int noteId = Integer.parseInt(query.substring(3)); // Cắt bỏ chữ "id="
+            Note note = vaultService.getNoteById(noteId);
+
+            if (note == null) {
+                sendJson(exchange, 404, Map.of("error", "Khong tim thay ghi chu nay!"));
+                return;
+            }
+
+            //tra ve note voi id can tim
+            sendJson(exchange, 200, note);
+
+        }
+        else{
             sendJson(exchange,405, Map.of("error","chi ho tro post"));
             return;
         }
 
-
-        //theo chuan http, header dinh dang: Authorization: Bearer <jwt> ....
-        String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
-
-        if (authHeader ==null || !authHeader.startsWith("Bearer ")){
-            sendJson(exchange,401,Map.of("error","Ko co token / sai dinh dang Bearer"));
-            return;
-        }
-
-        String token = authHeader.substring(7); //cat bo chu "Bearer"
-        int currentUserId;
-        try{
-            DecodedJWT jwt = JwtUtil.verifyToken(token);
-            currentUserId = Integer.parseInt(jwt.getSubject());
-        }
-        catch(JWTVerificationException e){
-            sendJson(exchange, 401, Map.of("Unauthorized","token het han hoac gia mao"));
-            return;
-        }
-
-        //b2
-        InputStreamReader reader = new InputStreamReader(exchange.getRequestBody(),StandardCharsets.UTF_8);
-        Note noteReq = gson.fromJson(reader,Note.class);
-
-        //b3
-        Note note = vaultService.addNote(currentUserId,noteReq.content);
-
-        //b4
-        if (note !=null){
-            sendJson(exchange,201, note);
-        }
 
     }
 
