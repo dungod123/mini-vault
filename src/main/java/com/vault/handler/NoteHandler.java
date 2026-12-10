@@ -27,15 +27,17 @@ public class NoteHandler implements HttpHandler {
     public void handle(HttpExchange exchange) throws IOException {
         //b1
 //
+        String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
+
+        if (authHeader ==null || !authHeader.startsWith("Bearer ")){
+            sendJson(exchange,401,Map.of("error","Ko co token / sai dinh dang Bearer"));
+            return;
+        }
+
 
         if ("POST".equalsIgnoreCase(exchange.getRequestMethod())){
             //theo chuan http, header dinh dang: Authorization: Bearer <jwt> ....
-            String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
 
-            if (authHeader ==null || !authHeader.startsWith("Bearer ")){
-                sendJson(exchange,401,Map.of("error","Ko co token / sai dinh dang Bearer"));
-                return;
-            }
 
             String token = authHeader.substring(7); //cat bo chu "Bearer"
             int currentUserId;
