@@ -40,4 +40,8 @@ public class VaultService {
         }
         return null;
     }
+
+    public List<User> getAllUsers(){
+        return users;
+    }
 }

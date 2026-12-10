@@ -1,6 +1,7 @@
 package com.vault;
 
 import com.sun.net.httpserver.HttpServer;
+import com.vault.handler.AdminHandler;
 import com.vault.handler.LoginHandler;
 import com.vault.handler.NoteHandler;
 import com.vault.service.VaultService;
@@ -20,6 +21,7 @@ public class Main {
         //gan cac endpoint vao tung handler tuong ung
         server.createContext("/login", new LoginHandler(vaultService));
         server.createContext("/notes", new NoteHandler(vaultService));
+        server.createContext("/admin/users", new AdminHandler(vaultService));
 
         //khoi chay server
         server.setExecutor(null);
